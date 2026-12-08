@@ -189,7 +189,10 @@ function showProblem(data, problem, panel) {
     panel.append(line);
   }
   if (external) panel.append(link('查看原始文献 ↗', external));
-  panel.append(element('h2', '围绕这道题讨论'));
+  panel.append(
+    element('h2', '围绕这道题讨论'),
+    element('p', '可直接浏览公开讨论。发帖和回复需登录 GitHub。', 'record-meta'),
+  );
   const discussion = webUrl(problem.discussion_url);
   const actions = element('div', '', 'actions');
   actions.append(link(discussion ? '打开这道题的讨论 ↗' : '发起讨论 ↗', discussion || `${data.discussions}/new`, 'button primary'));

@@ -6,7 +6,9 @@
   <meta name="description" content="Mathesis 是一个数学研究讨论空间。阅读开放问题，回到论文，在 GitHub 上继续讨论。">
   <title>Mathesis · 数学研究讨论</title>
   <link rel="stylesheet" href="./assets/site.css">
+  <link rel="stylesheet" href="./assets/home.css">
   <script src="./assets/site.js" defer></script>
+  <script src="./assets/home-motion.js" defer></script>
 </head>
 <body class="home" data-page="home">
   <a class="skip" href="#main">跳到正文</a>
@@ -22,13 +24,22 @@
       <a class="header-discuss" href="https://github.com/WZAwza050801/mathesis-preview/discussions">讨论 <span aria-hidden="true">↗</span></a>
     </header>
     <main id="main">
-      <section class="hero wrap" aria-labelledby="slogan">
-        <p class="hero-label">数学研究讨论平台 <span lang="en">a place for mathematics in the making</span></p>
-        <h1 id="slogan" lang="en">Every proof begins<br>as a <em>conversation.</em></h1>
-        <p class="hero-description">提出问题，对照原论文，和别人一起逐步检验一个证明。</p>
-        <div class="actions">
-          <a class="button primary" href="./browse.html?id=Q-A">读一道题 <span aria-hidden="true">→</span></a>
-          <a class="button secondary" href="https://github.com/WZAwza050801/mathesis-preview/discussions">进入讨论 <span aria-hidden="true">↗</span></a>
+      <section class="hero" id="hero" aria-labelledby="slogan">
+        <canvas id="aurora" aria-hidden="true"></canvas>
+        <div class="fallback-aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="hero-inner wrap">
+          <p class="hero-label">数学研究讨论平台 <span lang="en">a place for mathematics in the making</span></p>
+          <h1 id="slogan" lang="en">Every proof begins as a <em>conversation.</em></h1>
+          <p class="hero-description">提出问题，对照原论文，和别人一起逐步检验一个证明。</p>
+          <div class="actions">
+            <a class="button primary" href="./browse.html?id=Q-A">读一道题 <span aria-hidden="true">→</span></a>
+            <a class="button secondary" href="https://github.com/WZAwza050801/mathesis-preview/discussions" aria-describedby="discussion-access">进入讨论 <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="hero-access" id="discussion-access">可直接浏览公开讨论。发帖和回复需登录 GitHub。</p>
+        </div>
+        <div class="scene-dock-wrap wrap">
+          <div class="scene-dock" id="sceneDock" role="group" aria-label="背景数学场景"></div>
+          <p class="scene-hint" id="sceneHint" aria-live="polite" hidden></p>
         </div>
       </section>
       <div class="home-content">

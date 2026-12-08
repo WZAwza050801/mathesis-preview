@@ -21,4 +21,4 @@ python tools/import_public_catalog.py approved-public-view.jsonl --release https
 
 ## 讨论
 
-网页上的「开放问题」「证明与反例」「题面纠错」「站务公告」分别链接到 GitHub 的 Ideas、Show and tell、Q&A、Announcements。发表时请写上题号和题卡链接。数学核验和档案发布状态由题库维护者记录。
+公开讨论可以直接浏览。发帖和回复需要登录 GitHub。网页上的「开放问题」「证明与反例」「题面纠错」「站务公告」分别链接到 GitHub 的 Ideas、Show and tell、Q&A、Announcements。发表时请写上题号和题卡链接。数学核验和档案发布状态由题库维护者记录。
