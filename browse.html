@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>开放问题 · Mathesis</title>
+  <link rel="stylesheet" href="./assets/site.css">
+  <link rel="stylesheet" href="./assets/katex/katex.min.css">
+  <script src="./assets/katex/katex.min.js" defer></script>
+  <script src="./assets/site.js" defer></script>
+</head>
+<body data-page="browse">
+  <a class="skip" href="#main">跳到正文</a>
+  <div class="interior-bar">
+    <header class="site-header wrap">
+      <a class="brand" href="./" aria-label="Mathesis 首页"><span aria-hidden="true">∴</span> Mathesis</a>
+      <nav aria-label="主导航">
+        <a data-view="problems" href="./browse.html">题库</a>
+        <a data-view="fields" href="./browse.html?view=fields">专题</a>
+        <a data-view="sources" href="./browse.html?view=sources">论文</a>
+        <a data-view="news" href="./browse.html?view=news">新闻</a>
+      </nav>
+      <a class="header-discuss" href="https://github.com/WZAwza050801/mathesis-preview/discussions">讨论 <span aria-hidden="true">↗</span></a>
+    </header>
+  </div>
+  <main class="wrap workspace" id="main">
+    <header class="workspace-heading">
+      <a id="return-link" class="back-link" href="./">← 首页</a>
+      <h1 id="page-title">开放问题</h1>
+      <p id="page-description">按题号、陈述或论文出处查找问题。</p>
+    </header>
+    <form id="filters" class="filters" hidden>
+      <label class="query">关键词 <input id="query" name="q" type="search" placeholder="题号、题面或论文" autocomplete="off"></label>
+      <label>MSC <select name="msc"><option value="">全部</option></select></label>
+      <label>年份 <select name="year"><option value="">全部</option></select></label>
+      <label>期刊 <select name="journal"><option value="">全部</option></select></label>
+      <button type="submit">搜索</button>
+    </form>
+    <p id="result-count" class="result-count" aria-live="polite"></p>
+    <section id="results" aria-label="页面内容"><p>正在加载目录…</p></section>
+    <nav class="pagination" id="pagination" aria-label="题库分页" hidden></nav>
+    <noscript><p>目录和筛选需要 JavaScript。你也可以直接浏览 <a href="https://github.com/WZAwza050801/mathesis-preview/discussions">GitHub 讨论区</a>。</p></noscript>
+  </main>
+  <footer class="site-footer wrap"><a class="brand" href="./"><span aria-hidden="true">∴</span> Mathesis</a><a href="./#about">关于</a><a href="https://github.com/WZAwza050801/mathesis-preview">GitHub ↗</a></footer>
+</body>
+</html>

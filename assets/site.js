@@ -1,0 +1,272 @@
+const params = new URLSearchParams(location.search);
+const views = { problems: '开放问题', fields: '数学专题', sources: '论文与来源', news: '数学新闻' };
+const view = Object.hasOwn(views, params.get('view')) ? params.get('view') : 'problems';
+const id = params.get('id');
+const byId = (name) => document.getElementById(name);
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function link(text, url, className) {
+  const anchor = element('a', text, className);
+  anchor.href = url;
+  return anchor;
+}
+
+function browse(section, values = {}) {
+  const query = new URLSearchParams();
+  if (section !== 'problems') query.set('view', section);
+  for (const [key, value] of Object.entries(values)) {
+    if (value) query.set(key, value);
+  }
+  return `./browse.html${query.size ? `?${query}` : ''}`;
+}
+
+function webUrl(value) {
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function record(title, url, meta, summary) {
+  const row = element('li', '', 'record');
+  const heading = element('h2');
+  const titleLink = link(title, url);
+  heading.append(titleLink);
+  row.append(element('p', meta, 'record-meta'), heading);
+  if (summary) row.append(element('p', summary));
+  return row;
+}
+
+function labelProblem(item) {
+  return [item.uid, item.demo ? '演示题' : '公开题卡', item.msc_primary && `MSC ${item.msc_primary}`, item.pub_year].filter(Boolean).join(' · ');
+}
+
+function labelNews(item) {
+  return [item.date, item.demo ? '演示新闻' : '已发布'].join(' · ');
+}
+
+function displayList(rows, emptyText) {
+  if (!rows.length) {
+    byId('results').replaceChildren(element('p', emptyText, 'empty'));
+    return;
+  }
+  const list = element('ul', '', 'record-list');
+  list.append(...rows);
+  byId('results').replaceChildren(list);
+}
+
+function pageHeading(title, description, back) {
+  byId('page-title').textContent = title;
+  byId('page-description').textContent = description;
+  if (back) {
+    byId('return-link').href = browse(back);
+    byId('return-link').textContent = `← ${views[back]}`;
+  }
+  document.title = `${title} · Mathesis`;
+}
+
+function setFeatured(data) {
+  const problem = data.problems.find((item) => !item.demo) ?? data.problems[0];
+  if (problem) {
+    const url = browse('problems', { id: problem.uid });
+    byId('featured-meta').textContent = labelProblem(problem);
+    byId('featured-title').textContent = problem.title || `开放问题 ${problem.uid}`;
+    byId('featured-title').href = url;
+    byId('featured-summary').textContent = problem.statement;
+    byId('featured-link').href = url;
+    document.querySelector('.hero .primary').href = url;
+  }
+  byId('latest-news').replaceChildren(...data.news.slice(0, 3).map((item) =>
+    record(item.title, browse('news', { id: item.id }), labelNews(item), item.summary)));
+}
+
+function mscCodes(item) {
+  return [item.msc_primary, ...item.msc_secondary].filter(Boolean);
+}
+
+function addOptions(select, values) {
+  const choices = [...new Set(values.filter(Boolean).map(String))].sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }));
+  for (const value of choices) {
+    const option = element('option', value);
+    option.value = value;
+    select.add(option);
+  }
+}
+
+function showProblems(data) {
+  const form = byId('filters');
+  const controls = form.elements;
+  const problems = data.problems;
+  addOptions(controls.msc, problems.flatMap(mscCodes));
+  addOptions(controls.year, problems.map((item) => item.pub_year));
+  addOptions(controls.journal, problems.map((item) => item.journal));
+  for (const field of ['q', 'msc', 'year', 'journal']) controls[field].value = params.get(field) || '';
+  form.hidden = false;
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    location.href = browse('problems', Object.fromEntries(new FormData(form)));
+  });
+
+  const terms = controls.q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = problems.filter((item) => {
+    const sourceTitle = data.sources.find((source) => source.id === item.source_id)?.title;
+    const content = [item.uid, item.title, item.statement, item.journal, sourceTitle].filter(Boolean).join(' ').toLowerCase();
+    return terms.every((term) => content.includes(term)) &&
+      (!controls.msc.value || mscCodes(item).includes(controls.msc.value)) &&
+      (!controls.year.value || String(item.pub_year) === controls.year.value) &&
+      (!controls.journal.value || item.journal === controls.journal.value);
+  });
+  const perPage = 24;
+  const totalPages = Math.max(1, Math.ceil(matches.length / perPage));
+  const page = Math.min(totalPages, Math.max(1, Number.parseInt(params.get('page'), 10) || 1));
+  const offset = (page - 1) * perPage;
+  byId('result-count').textContent = `找到 ${matches.length} 道题${totalPages > 1 ? `，第 ${page} / ${totalPages} 页` : ''}`;
+  displayList(matches.slice(offset, offset + perPage).map((item) => record(
+    item.title || `开放问题 ${item.uid}`, browse('problems', { id: item.uid }), labelProblem(item), item.statement,
+  )), '没有找到符合条件的题。试试删减关键词或清除筛选。');
+  const pagination = byId('pagination');
+  const filters = Object.fromEntries(new FormData(form));
+  if (page > 1) pagination.append(link('← 上一页', browse('problems', { ...filters, page: page - 1 })));
+  if (page < totalPages) pagination.append(link('下一页 →', browse('problems', { ...filters, page: page + 1 })));
+  pagination.hidden = !pagination.childElementCount;
+}
+
+function showFields(data) {
+  const counts = new Map();
+  for (const problem of data.problems) {
+    for (const code of new Set(mscCodes(problem))) counts.set(code, (counts.get(code) || 0) + 1);
+  }
+  const rows = [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([code, count]) =>
+    record(`MSC ${code}`, browse('problems', { msc: code }), `${count} 道题`));
+  displayList(rows, '本期数据暂无已分类的专题。');
+}
+
+function sourceLink(data, sourceId) {
+  const source = data.sources.find((entry) => entry.id === sourceId);
+  return source ? link(source.title, browse('sources', { id: source.id })) : null;
+}
+
+function showProblem(data, problem, panel) {
+  pageHeading(problem.title || `开放问题 ${problem.uid}`, labelProblem(problem), 'problems');
+  panel.append(element('p', problem.statement));
+  if (problem.formula) {
+    const formula = element('div', problem.formula, 'formula');
+    panel.append(formula);
+    window.katex?.render(problem.formula, formula, { displayMode: true, throwOnError: false, trust: false });
+  }
+  panel.append(element('h2', '论文时点与来源'), element('p', problem.status_display || '状态待核对。'));
+  const origin = sourceLink(data, problem.source_id);
+  const external = webUrl(problem.source_url);
+  if (origin) {
+    const line = element('p');
+    line.append(origin);
+    panel.append(line);
+  }
+  if (external) panel.append(link('查看原始文献 ↗', external));
+  panel.append(element('h2', '围绕这道题讨论'));
+  const discussion = webUrl(problem.discussion_url);
+  const actions = element('div', '', 'actions');
+  actions.append(link(discussion ? '打开这道题的讨论 ↗' : '发起讨论 ↗', discussion || `${data.discussions}/new`, 'button primary'));
+  if (!discussion) {
+    panel.append(element('p', `在 GitHub 发帖时，请在标题中注明题号 ${problem.uid}，并附上本页链接。`));
+    const button = element('button', '复制题号和链接', 'copy-button');
+    const feedback = element('span', '', 'record-meta');
+    feedback.setAttribute('role', 'status');
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(`【${problem.uid}】${problem.title || '开放问题'}\n${location.href}`);
+        feedback.textContent = '已复制';
+      } catch {
+        feedback.textContent = `可手动复制题号 ${problem.uid} 和浏览器地址。`;
+      }
+    });
+    actions.append(button, feedback);
+  }
+  panel.append(actions);
+}
+
+function showDetail(data, item) {
+  const panel = element('article', '', 'reading-panel');
+  if (view === 'problems') showProblem(data, item, panel);
+  if (view === 'sources') {
+    pageHeading(item.title, item.demo ? '演示来源' : '公开出处', view);
+    if (item.description) panel.append(element('p', item.description));
+    const external = webUrl(item.url);
+    if (external) panel.append(link('查看原始文献 ↗', external));
+    const related = data.problems.filter((problem) => problem.source_id === item.id);
+    if (related.length) {
+      panel.append(element('h2', '关联题卡'));
+      const list = element('ul');
+      for (const problem of related) {
+        const row = element('li');
+        row.append(link(problem.title || problem.uid, browse('problems', { id: problem.uid })));
+        list.append(row);
+      }
+      panel.append(list);
+    }
+  }
+  if (view === 'news') {
+    pageHeading(item.title, labelNews(item), view);
+    panel.append(element('p', item.summary));
+    if (item.body) panel.append(element('p', item.body));
+    const source = sourceLink(data, item.source_id);
+    if (source) panel.append(element('h2', '来源'), source);
+    const external = webUrl(item.source_url);
+    if (external) panel.append(link('打开原始来源 ↗', external));
+    const problem = data.problems.find((entry) => entry.uid === item.problem_id);
+    if (problem) panel.append(element('h2', '关联题卡'), link(problem.title || problem.uid, browse('problems', { id: problem.uid })));
+  }
+  byId('results').replaceChildren(panel);
+}
+
+function showBrowse(data) {
+  document.querySelector(`[data-view="${view}"]`).setAttribute('aria-current', 'page');
+  const descriptions = {
+    problems: '按题号、陈述或论文出处查找问题。',
+    fields: '按数学主题浏览公开题卡。',
+    sources: '从论文和参考资料回到相关题卡。',
+    news: '阅读数学新闻、原始出处与关联开放问题。',
+  };
+  pageHeading(views[view], descriptions[view]);
+  if (id && view !== 'fields') {
+    const item = data[view].find((entry) => (view === 'problems' ? entry.uid : entry.id) === id);
+    if (item) showDetail(data, item);
+    else {
+      pageHeading('找不到这条记录', '请回到目录重新选择。', view);
+      byId('results').replaceChildren(link(`返回${views[view]}`, browse(view)));
+    }
+    return;
+  }
+  if (view === 'problems') showProblems(data);
+  if (view === 'fields') showFields(data);
+  if (view === 'sources') displayList(data.sources.map((item) => record(
+    item.title, browse('sources', { id: item.id }), item.demo ? '演示来源' : '公开出处', item.description,
+  )), '本期暂无来源。');
+  if (view === 'news') displayList(data.news.map((item) => record(
+    item.title, browse('news', { id: item.id }), labelNews(item), item.summary,
+  )), '本期暂无新闻。');
+}
+
+async function start() {
+  try {
+    const response = await fetch('./data/catalog.json');
+    if (!response.ok) throw new Error(`catalog HTTP ${response.status}`);
+    const data = await response.json();
+    if (document.body.dataset.page === 'home') setFeatured(data);
+    else showBrowse(data);
+  } catch (error) {
+    console.error(error);
+    const results = byId('results');
+    if (results) results.replaceChildren(element('p', '暂时无法读取目录，请刷新重试。', 'empty'));
+  }
+}
+
+start();

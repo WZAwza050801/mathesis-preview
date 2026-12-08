@@ -1,0 +1,47 @@
+{
+  "discussions": "https://github.com/WZAwza050801/mathesis-preview/discussions",
+  "problems": [
+    {
+      "uid": "Q-A",
+      "title": "紧性条件下的数论极值",
+      "statement": "设 K 为数域。在紧性假设下，是否存在只依赖判别式的上界？",
+      "formula": "F(K) \\leq C\\, |\\operatorname{Disc}(K)|^{\\alpha}",
+      "status_display": "演示题，待核对",
+      "journal": "Mathesis 演练稿",
+      "pub_year": 2026,
+      "msc_primary": "11",
+      "msc_secondary": [],
+      "source_id": "source-01",
+      "demo": true
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-01",
+      "title": "紧性假设笔记",
+      "description": "合成讲义。它示意题卡如何回到来源，以及讨论时如何指出一条估计所需的假设。式中的 F、C 和 α 用于展示数学排版，题意仍需进一步指定。",
+      "demo": true
+    }
+  ],
+  "news": [
+    {
+      "id": "news-demo-01",
+      "title": "学院简讯：数论专题演练",
+      "date": "2026-11-20",
+      "summary": "数论专题用题卡 Q-A 演示如何引用一条估计并补齐假设。",
+      "body": "打开 Q-A，对照题面的参数和合成讲义，再到讨论区指出你认为最先需要说明的对象。",
+      "source_id": "source-01",
+      "problem_id": "Q-A",
+      "demo": true
+    },
+    {
+      "id": "news-plain",
+      "title": "数论研讨短讯",
+      "date": "2026-11-18",
+      "summary": "简短资讯样例，用于预览新闻列表和详情页。",
+      "body": "这条演示新闻使用合成资料，展示简讯、日期和来源在网站上的呈现方式。",
+      "source_id": "source-01",
+      "demo": true
+    }
+  ]
+}
