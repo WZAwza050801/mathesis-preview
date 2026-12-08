@@ -71,12 +71,12 @@ function renderStatement(text) {
   return statement;
 }
 
-function displayList(rows, emptyText) {
+function displayList(rows, emptyText, className = 'record-list') {
   if (!rows.length) {
     byId('results').replaceChildren(element('p', emptyText, 'empty'));
     return;
   }
-  const list = element('ul', '', 'record-list');
+  const list = element('ul', '', className);
   list.append(...rows);
   byId('results').replaceChildren(list);
 }
@@ -172,32 +172,42 @@ function sourceLink(data, sourceId) {
   return source ? link(source.title, browse('sources', { id: source.id })) : null;
 }
 
-function showProblem(data, problem, panel) {
+function detailSection(title) {
+  const section = element('section', '', 'reading-panel');
+  section.append(element('h2', title));
+  return section;
+}
+
+function detailsList(entries) {
+  const list = element('dl', '', 'detail-facts');
+  for (const [label, value] of entries) {
+    if (!value) continue;
+    list.append(element('dt', label), element('dd', String(value)));
+  }
+  return list;
+}
+
+function problemLink(problem) {
+  return link(problem.title || problem.uid, browse('problems', { id: problem.uid }));
+}
+
+function showProblem(data, problem) {
   pageHeading(problem.title || `开放问题 ${problem.uid}`, labelProblem(problem), 'problems');
-  panel.append(renderStatement(problem.statement));
+  const statement = detailSection('陈述');
+  statement.append(renderStatement(problem.statement));
   if (problem.formula) {
     const formula = element('div', problem.formula, 'formula');
-    panel.append(formula);
+    statement.append(formula);
     window.katex?.render(problem.formula, formula, { displayMode: true, throwOnError: false, trust: false });
   }
-  panel.append(element('h2', '论文时点与来源'), element('p', problem.status_display || '状态待核对。'));
-  const origin = sourceLink(data, problem.source_id);
-  const external = webUrl(problem.source_url);
-  if (origin) {
-    const line = element('p');
-    line.append(origin);
-    panel.append(line);
-  }
-  if (external) panel.append(link('查看原始文献 ↗', external));
-  panel.append(
-    element('h2', '围绕这道题讨论'),
-    element('p', '可直接浏览公开讨论。发帖和回复需登录 GitHub。', 'record-meta'),
-  );
-  const discussion = webUrl(problem.discussion_url);
+
+  const discussion = detailSection('关联讨论');
+  const discussionUrl = webUrl(problem.discussion_url);
+  discussion.append(element('p', '可直接浏览公开讨论。发帖和回复需登录 GitHub。', 'record-meta'));
   const actions = element('div', '', 'actions');
-  actions.append(link(discussion ? '打开这道题的讨论 ↗' : '发起讨论 ↗', discussion || `${data.discussions}/new`, 'button primary'));
-  if (!discussion) {
-    panel.append(element('p', `在 GitHub 发帖时，请在标题中注明题号 ${problem.uid}，并附上本页链接。`));
+  actions.append(link(discussionUrl ? '打开这道题的讨论 ↗' : '发起讨论 ↗', discussionUrl || `${data.discussions}/new`, 'button primary'));
+  if (!discussionUrl) {
+    discussion.append(element('p', `在 GitHub 发帖时，请在标题中注明题号 ${problem.uid}，并附上本页链接。`));
     const button = element('button', '复制题号和链接', 'copy-button');
     const feedback = element('span', '', 'record-meta');
     feedback.setAttribute('role', 'status');
@@ -211,44 +221,124 @@ function showProblem(data, problem, panel) {
     });
     actions.append(button, feedback);
   }
-  panel.append(actions);
+  discussion.append(actions);
+
+  const body = element('div', '', 'detail-stack');
+  body.append(statement, discussion);
+
+  const origin = sourceLink(data, problem.source_id);
+  const external = webUrl(problem.source_url);
+  const sidebar = element('aside', '', 'detail-stack');
+  if (origin || external) {
+    const sources = detailSection('来源');
+    if (origin) sources.append(origin);
+    if (external) sources.append(link('查看原始文献 ↗', external));
+    sidebar.append(sources);
+  }
+  const facts = detailSection('编目信息');
+  facts.append(detailsList([
+    ['题号', problem.uid],
+    ['MSC', mscCodes(problem).join('、')],
+    ['刊载', problem.journal],
+    ['年份', problem.pub_year],
+    ['状态', problem.status_display || '状态待核对。'],
+  ]));
+  sidebar.append(facts);
+
+  const layout = element('div', '', 'detail-grid');
+  layout.append(body, sidebar);
+  return layout;
 }
 
-function showDetail(data, item) {
-  const panel = element('article', '', 'reading-panel');
-  if (view === 'problems') showProblem(data, item, panel);
-  if (view === 'sources') {
-    pageHeading(item.title, item.demo ? '演示来源' : '公开出处', view);
-    if (item.description) panel.append(element('p', item.description));
-    const external = webUrl(item.url);
-    if (external) panel.append(link('查看原始文献 ↗', external));
-    const related = data.problems.filter((problem) => problem.source_id === item.id);
-    if (related.length) {
-      panel.append(element('h2', '关联题卡'));
-      const list = element('ul');
-      for (const problem of related) {
-        const row = element('li');
-        row.append(link(problem.title || problem.uid, browse('problems', { id: problem.uid })));
-        list.append(row);
+function showSource(data, item) {
+  const kind = item.demo ? '演示来源' : '公开出处';
+  pageHeading(item.title, kind, 'sources');
+  const origin = detailSection('来源详情');
+  if (item.description) origin.append(element('p', item.description));
+  origin.append(detailsList([['来源编号', item.id], ['类型', kind]]));
+  const external = webUrl(item.url);
+  if (external) origin.append(link('查看原始文献 ↗', external));
+
+  const layout = element('div', '', 'detail-stack source-detail');
+  layout.append(origin);
+  const related = data.problems.filter((problem) => problem.source_id === item.id);
+  if (related.length) {
+    const problems = detailSection('关联题卡');
+    const list = element('ul', '', 'detail-links');
+    const discussions = element('ul', '', 'detail-links');
+    for (const problem of related) {
+      const row = element('li');
+      row.append(problemLink(problem));
+      list.append(row);
+      const url = webUrl(problem.discussion_url);
+      if (url) {
+        const thread = element('li');
+        thread.append(link(`${problem.uid} 的讨论 ↗`, url));
+        discussions.append(thread);
       }
-      panel.append(list);
+    }
+    problems.append(list);
+    layout.append(problems);
+    if (discussions.childElementCount) {
+      const section = detailSection('关联讨论');
+      section.append(discussions);
+      layout.append(section);
     }
   }
-  if (view === 'news') {
-    pageHeading(item.title, labelNews(item), view);
-    panel.append(element('p', item.summary));
-    if (item.body) panel.append(element('p', item.body));
-    const source = sourceLink(data, item.source_id);
-    if (source) panel.append(element('h2', '来源'), source);
-    const external = webUrl(item.source_url);
-    if (external) panel.append(link('打开原始来源 ↗', external));
-    const problem = data.problems.find((entry) => entry.uid === item.problem_id);
-    if (problem) panel.append(element('h2', '关联题卡'), link(problem.title || problem.uid, browse('problems', { id: problem.uid })));
+  return layout;
+}
+
+function showNewsDetail(data, item) {
+  pageHeading(item.title, labelNews(item), 'news');
+  const article = element('article', '', 'reading-panel news-article');
+  article.append(element('p', item.summary, 'news-lead'));
+  if (item.body) article.append(element('p', item.body, 'news-body'));
+
+  const nav = element('nav', '', 'news-links');
+  nav.setAttribute('aria-label', '来源和关联内容');
+  const source = sourceLink(data, item.source_id);
+  const external = webUrl(item.source_url);
+  const problem = data.problems.find((entry) => entry.uid === item.problem_id);
+  if (source) nav.append(source);
+  if (external) nav.append(link('打开原始来源 ↗', external));
+  if (problem) {
+    nav.append(problemLink(problem));
+    const discussion = webUrl(problem.discussion_url);
+    if (discussion) nav.append(link('查看关联讨论 ↗', discussion));
   }
-  byId('results').replaceChildren(panel);
+  if (nav.childElementCount) article.append(nav);
+  return article;
+}
+
+function showNews(data) {
+  const rows = data.news.map((item) => {
+    const row = record(item.title, browse('news', { id: item.id }), item.demo ? '演示新闻' : '', item.summary);
+    const heading = element('div', '', 'news-row-title');
+    heading.append(...row.children);
+    const source = sourceLink(data, item.source_id);
+    const external = webUrl(item.source_url);
+    const problem = data.problems.find((entry) => entry.uid === item.problem_id);
+    const origin = element('div', '', 'news-row-meta');
+    const topic = element('div', '', 'news-row-meta');
+    if (source || external) origin.append(element('span', '来源', 'news-mobile-label'), source || link('原始来源 ↗', external));
+    if (problem) topic.append(element('span', '关联题卡', 'news-mobile-label'), problemLink(problem));
+    const date = element('time', item.date, 'news-date');
+    date.dateTime = item.date;
+    row.append(heading, origin, date, topic);
+    return row;
+  });
+
+  displayList(rows, '本期暂无新闻。', 'record-list news-list');
+  if (rows.length) {
+    const labels = element('div', '', 'news-list-heading');
+    labels.setAttribute('aria-hidden', 'true');
+    for (const label of ['标题', '来源', '日期', '关联题卡']) labels.append(element('span', label));
+    byId('results').prepend(labels);
+  }
 }
 
 function showBrowse(data) {
+  document.body.dataset.section = view;
   document.querySelector(`[data-view="${view}"]`).setAttribute('aria-current', 'page');
   const descriptions = {
     problems: '按题号、陈述或论文出处查找问题。',
@@ -259,8 +349,13 @@ function showBrowse(data) {
   pageHeading(views[view], descriptions[view]);
   if (id && view !== 'fields') {
     const item = data[view].find((entry) => (view === 'problems' ? entry.uid : entry.id) === id);
-    if (item) showDetail(data, item);
-    else {
+    if (item) {
+      document.body.dataset.detail = view;
+      const content = view === 'problems' ? showProblem(data, item)
+        : view === 'sources' ? showSource(data, item)
+        : showNewsDetail(data, item);
+      byId('results').replaceChildren(content);
+    } else {
       pageHeading('找不到这条记录', '请回到目录重新选择。', view);
       byId('results').replaceChildren(link(`返回${views[view]}`, browse(view)));
     }
@@ -271,9 +366,7 @@ function showBrowse(data) {
   if (view === 'sources') displayList(data.sources.map((item) => record(
     item.title, browse('sources', { id: item.id }), item.demo ? '演示来源' : '公开出处', item.description,
   )), '本期暂无来源。');
-  if (view === 'news') displayList(data.news.map((item) => record(
-    item.title, browse('news', { id: item.id }), labelNews(item), item.summary,
-  )), '本期暂无新闻。');
+  if (view === 'news') showNews(data);
 }
 
 async function start() {
