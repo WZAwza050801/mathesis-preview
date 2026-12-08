@@ -97,6 +97,9 @@ h1, h2, h3, p { margin-top: 0; }
 .record p { max-width: 52rem; }
 .reading-panel { max-width: 53rem; padding: 1.5rem; border: 1px solid var(--line); background: #fffef9; }
 .reading-panel p:not(.record-meta) { margin-block: .7rem 1rem; }
+.statement { margin-block: .7rem 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.statement .katex { white-space: normal; }
+.inline-formula { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: bottom; }
 .reading-panel h2 { margin: 1.35rem 0 .35rem; font-size: 1.12rem; }
 .reading-panel .actions { margin-top: 1.5rem; }
 .formula { overflow-x: auto; max-width: 100%; padding: .35rem .1rem; }

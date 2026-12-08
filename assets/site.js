@@ -53,6 +53,24 @@ function labelNews(item) {
   return [item.date, item.demo ? '演示新闻' : '已发布'].join(' · ');
 }
 
+function renderStatement(text) {
+  const statement = element('div', '', 'statement');
+  let offset = 0;
+  const matches = text.matchAll(/(?<!\\)\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$([^$\n]+?)\$/g);
+  for (const match of matches) {
+    statement.append(text.slice(offset, match.index));
+    const display = match[1] !== undefined || match[2] !== undefined;
+    const formula = element(display ? 'div' : 'span', match[0], display ? 'formula' : 'inline-formula');
+    window.katex?.render(match.slice(1).find((part) => part !== undefined), formula, {
+      displayMode: display, throwOnError: false, trust: false,
+    });
+    statement.append(formula);
+    offset = match.index + match[0].length;
+  }
+  statement.append(text.slice(offset));
+  return statement;
+}
+
 function displayList(rows, emptyText) {
   if (!rows.length) {
     byId('results').replaceChildren(element('p', emptyText, 'empty'));
@@ -156,7 +174,7 @@ function sourceLink(data, sourceId) {
 
 function showProblem(data, problem, panel) {
   pageHeading(problem.title || `开放问题 ${problem.uid}`, labelProblem(problem), 'problems');
-  panel.append(element('p', problem.statement));
+  panel.append(renderStatement(problem.statement));
   if (problem.formula) {
     const formula = element('div', problem.formula, 'formula');
     panel.append(formula);
